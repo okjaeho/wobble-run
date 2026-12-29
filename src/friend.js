@@ -10,11 +10,11 @@ export const HAIR_COLORS = [null, '#6b3f22', '#e2b456', '#c3c6cf', '#c8372d', '#
 export const TOP_COLORS = [null, '#f1ede4', '#c4283c', '#2f62d8', '#f2b51d', '#1f7a55', '#7c4fc4', '#ef8fb4'];
 export const LOOK = { hair: 1, hairColor: 0, top: 0, topColor: 0, glasses: 1 };
 
-export async function loadFriend(base = './') {
+export async function loadFriend(base = './', v = '') {
   const tl = new THREE.TextureLoader();
-  const tex = async (n) => { const t = await tl.loadAsync(`${base}${n}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const tex = async (n) => { const t = await tl.loadAsync(`${base}${n}.webp?v=${v}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const [buf, atlas, ward, calm, joy, cry, other] = await Promise.all([
-    fetch(`${base}friend.bin`).then((r) => { if (!r.ok) throw new Error('friend.bin ' + r.status); return r.arrayBuffer(); }), tex('base'), tex('ward'), tex('face_neutral'), tex('face_joy'), tex('face_sad'), tex('face_rival'),
+    fetch(`${base}friend.bin?v=${v}`).then((r) => { if (!r.ok) throw new Error('friend.bin ' + r.status); return r.arrayBuffer(); }), tex('base'), tex('ward'), tex('face_neutral'), tex('face_joy'), tex('face_sad'), tex('face_rival'),
   ]);
   const all = unzlibSync(new Uint8Array(buf)), n = new DataView(all.buffer, all.byteOffset).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(all.subarray(4, 4 + n))), at = 4 + n;

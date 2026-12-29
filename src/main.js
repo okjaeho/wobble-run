@@ -66,7 +66,8 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(60, 1, 0.25, 260);
-let ratio = Math.min(2, window.devicePixelRatio || 1), fovBase = 60;
+let ratio = Math.min(2, window.devicePixelRatio || 1), fovBase = 60, titleFov = 50, titleY = 1;
+const TITLE_R = 3.5, RUN_R = 4.25; // 카메라가 떨어진 거리
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setPixelRatio(ratio);
@@ -74,13 +75,17 @@ function resize() {
   cam.aspect = w / h;
   // 세로 화면에서도 기울어진 몸이 잘리지 않게 가로 시야를 지킨다
   fovBase = Math.max(50, Math.min(80, (2 * Math.atan(Math.tan(0.35) / cam.aspect) * 180) / Math.PI));
+  // 첫 화면: 세로에서는 제목과 아래 글 사이 빈자리에, 가로에서는 화면 높이에 온몸(신발부터 머리까지 1.85m)이 꽉 차게 맞춘다
+  const wide = cam.aspect > 1, top = wide ? 0.13 : $('title').getBoundingClientRect().bottom / h + 0.012, end = wide ? 0.93 : $('go').getBoundingClientRect().top / h - 0.012;
+  const see = Math.max(1.85 / Math.max(0.2, end - top), 1.75 / cam.aspect); // 화면에 들어오는 높이(m). 벌린 팔도 가로로 다 들어오게 한다
+  titleFov = (2 * Math.atan(see / 2 / TITLE_R) * 180) / Math.PI; titleY = 0.9 + ((top + end) / 2 - 0.5) * see;
 }
 addEventListener('resize', resize);
 
 try { await Promise.race([document.fonts.load('40px Jua', '0m최'), new Promise((r) => setTimeout(r, 1500))]); } catch {}
 const world = new World(scene);
 let friend;
-try { friend = await loadFriend('./'); } catch (e) { $('loading').textContent = T.loadFail; addEventListener('pointerdown', () => location.reload()); throw e; }
+try { friend = await loadFriend('./', __MODEL__); } catch (e) { $('loading').textContent = T.loadFail; addEventListener('pointerdown', () => location.reload()); throw e; }
 const runner = new Runner(friend, { name: isKo ? '조수현' : 'SUHYEON', look: store.get('look', {}) });
 scene.add(runner.root);
 // 옆 반 선수들: 다가가면 어깨로 민다
@@ -89,7 +94,6 @@ resize();
 
 // ── 한 판의 상태 ────────────────────────────────────────────
 let sim, bot, acc = 0, fallT = 0, camS = 0, fallS = 0, sideX = 0, shake = 0, swoop = 0, thudAt = 0;
-const TITLE_R = 3.5, RUN_R = 4.25; // 카메라가 떨어진 거리
 let dressK = 0, cheer = 0, scoreT = 0, camLag = 0, headPrev = null;
 let saveT = 0, mood = 'calm', record = false;
 let passedBest = false, passedRival = false, warnE = null, last = null;
@@ -360,8 +364,9 @@ function tick(dt) {
   // 카메라
   shake = Math.max(0, shake - dt * 2.4);
   if (state === 'title') {
-    const a = Math.sin(performance.now() / 4200) * 0.35 + 0.35;
-    vA.set(Math.sin(a) * TITLE_R, 1.3, -Math.cos(a) * TITLE_R); vB.set(0, 1.2, 0);
+    // 고른 머리와 옷이 잘 보이게 앞쪽에서만 천천히 오간다
+    const a = Math.sin(performance.now() / 4200) * 0.34 + 0.2;
+    vA.set(sideX * 0.6 + Math.sin(a) * TITLE_R, 1.3, -Math.cos(a) * TITLE_R); vB.set(sideX * 0.6, titleY, 0);
   } else if (state === 'dress') {
     // 앞에서 보고, 옆으로 끌면 돌아간다. 머리를 고를 때는 얼굴 가까이 간다
     spin += (spinTo - spin) * Math.min(1, dt * 9);
@@ -398,7 +403,7 @@ function tick(dt) {
   vB.copy(camLook);
   if (state === 'run') { const p = world.arena.localToWorld(vC.set(0, 0, 0).copy(ahead(sim.dist + 7))); vB.x += p.x * 0.3 * (1 - swoop); }
   cam.lookAt(vB);
-  const f = fovBase + (state === 'run' ? (sim.speed - 3.3) * 1.2 : state === 'title' ? -8 : state === 'dress' ? 50 - fovBase - 8 : 0);
+  const f = state === 'title' ? titleFov : fovBase + (state === 'run' ? (sim.speed - 3.3) * 1.2 : state === 'dress' ? 50 - fovBase - 8 : 0);
   cam.fov += (f - cam.fov) * Math.min(1, dt * 4);
   // 가로 화면의 첫 장면은 왼쪽에 글, 오른쪽에 캐릭터를 둔다
   const side = cam.aspect > 1 ? (state === 'title' ? 1 : swoop) * 0.2 : 0;
@@ -410,7 +415,7 @@ function tick(dt) {
 }
 
 attract();
-cam.fov = fovBase - 8;
+cam.fov = titleFov;
 if (qs.has('bot')) window.__game = {
   get sim() { return sim; }, get state() { return state; }, start: fromTitle, tick, cam, scene, world, runner, held, renderer,
   noBot() { bot = null; }, setBest(m) { best = m; }, get ratio() { return ratio; },

@@ -8,6 +8,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const st = (page) => page.evaluate(() => ({ s: document.body.dataset.state, d: +document.querySelector('#dist b').textContent, n: parseFloat(document.querySelector('#needle').getAttribute('transform')?.slice(7) || '0') }));
 // 누른 표시는 다음 화면이 그려질 때 바뀌므로 잠깐 기다려 본다
 const lit = (page, id) => page.waitForFunction((id) => document.querySelector(id).classList.contains('on'), { timeout: 500 }, id).then(() => true, () => false);
+// 첫 화면의 꾸미기 단추가 크고, 글과 겹치지 않는지 본다
+const bigDress = async (page) => { const [d, g, t] = await page.evaluate(() => ['#dress', '#go', '#title'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { w: r.width, h: r.height, top: r.top, bottom: r.bottom }; })); ok('첫 화면에 꾸미기 단추가 크게 보인다', d.w >= 240 && d.h >= 44 && g.bottom < d.top && t.bottom < g.top, `${Math.round(d.w)}x${Math.round(d.h)}`); };
 const until = (page, s, t = 20000) => page.waitForFunction((s) => document.body.dataset.state === s, { timeout: t }, s);
 async function part(name, opt, fn) {
   let o;
@@ -46,6 +48,7 @@ await Promise.all([
   part('PC 도전장', { w: 1280, h: 720, touch: false, query: '?d=20261229&m=5' }, async (page) => {
     ok('도전장 글이 보인다', (await page.$eval('#rival', (e) => getComputedStyle(e).display + e.textContent)).startsWith('block'), await page.$eval('#rival', (e) => e.textContent));
     await page.screenshot({ path: 'shots/8_pc_title.png' });
+    await bigDress(page);
     await page.evaluate(() => { window.__copied = ''; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__copied = t; } } }); });
     await page.keyboard.press('Space'); await wait(80); // 몸이 저절로 기울기 전에 누른다
     await page.keyboard.down('ArrowLeft'); await wait(500);
@@ -58,6 +61,7 @@ await Promise.all([
     await page.screenshot({ path: 'shots/8_pc_result.png' });
   }),
   part('꾸미기', { query: '?bot=1' }, async (page) => {
+    await bigDress(page);
     await page.click('#dress'); await until(page, 'dress'); await wait(300);
     await page.click('#cHair button:nth-child(1)'); await page.click('#cTop button:nth-child(2)'); await page.click('#cTopColor button:nth-child(3)');
     ok('고른 머리와 옷이 입혀진다', await page.evaluate(() => { const m = window.__game.runner.f.mesh; return !m.parted.visible && !m.pony.visible && m.polo.visible && !m.hoodie.visible; }));
@@ -70,6 +74,7 @@ await Promise.all([
     await page.click('#dress'); await wait(200); ok('결과 화면에서도 꾸미기로 간다', (await st(page)).s === 'dress');
   }),
   part('작은 폰', { w: 320, h: 568, query: '?bot=1' }, async (page) => {
+    await bigDress(page);
     ok('첫 화면이 잘리지 않는다', !(await lay(page, ['h1', '#sub', '#go'])).length);
     await page.screenshot({ path: 'shots/9_small.png' });
     await page.evaluate(() => { window.__game.start(); window.__game.noBot(); }); await until(page, 'result'); await wait(300);
