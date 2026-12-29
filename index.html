@@ -32,6 +32,7 @@
     <div id="pop"></div>
   </div>
   <button id="mute" type="button"><svg viewBox="0 0 24 24"><path class="s" d="M3 9v6h4l6 5V4L7 9z"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.6 8.6 0 0 1 0 12"/><path class="x" d="M16 9.5l5 5m0-5l-5 5"/></svg></button>
+  <button id="dress" type="button"><svg viewBox="0 0 24 24"><path d="M8.500 3L3 6l1.800 4.500L7 9.800V21h10V9.800l2.200.7L21 6l-5.500-3a3.600 3.600 0 0 1-7 0z"/></svg><span></span></button>
   <div id="title">
     <h1></h1>
     <p id="sub"></p>
@@ -53,7 +54,13 @@
     <button id="share" type="button"></button>
     <button id="again" type="button"></button>
   </div>
+  <div id="closet">
+    <div class="row"><b></b><div class="chips" id="cHair"></div><div class="dots" id="cHairColor"></div></div>
+    <div class="row"><b></b><div class="chips" id="cTop"></div><div class="dots" id="cTopColor"></div></div>
+    <div class="row end"><button id="any" type="button"></button><button id="done" type="button"></button></div>
+  </div>
   <div id="pause"></div>
+  <div id="loading"></div>
 </div>
 <script type="module" src="./src/main.js"></script>
 </body>

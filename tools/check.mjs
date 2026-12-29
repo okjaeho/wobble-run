@@ -56,6 +56,18 @@ await Promise.all([
     ok('도전장 링크가 복사된다', /\?d=20261229&m=\d+\.\d$/.test(c), c.replace('\n', ' '));
     await page.screenshot({ path: 'shots/8_pc_result.png' });
   }),
+  part('꾸미기', { query: '?bot=1' }, async (page) => {
+    await page.click('#dress'); await until(page, 'dress'); await wait(300);
+    await page.click('#cHair button:nth-child(1)'); await page.click('#cTop button:nth-child(2)'); await page.click('#cTopColor button:nth-child(3)');
+    ok('고른 머리와 옷이 입혀진다', await page.evaluate(() => { const m = window.__game.runner.f.mesh; return !m.parted.visible && !m.pony.visible && m.polo.visible && !m.hoodie.visible; }));
+    await page.touchscreen.tap(195, 200); await wait(100);
+    ok('꾸미는 중에는 화면을 눌러도 달리지 않는다', (await st(page)).s === 'dress');
+    await page.click('#done'); await wait(100); ok('다 고르면 첫 화면으로 돌아간다', (await st(page)).s === 'title');
+    await page.reload({ waitUntil: 'load' }); await until(page, 'title');
+    ok('다시 열어도 고른 모습이 남는다', await page.evaluate(() => { const L = window.__game.runner.f.look; return L.hair === 0 && L.top === 1 && L.topColor === 2; }));
+    await page.evaluate(() => { window.__game.start(); window.__game.noBot(); }); await until(page, 'result'); await wait(300);
+    await page.click('#dress'); await wait(200); ok('결과 화면에서도 꾸미기로 간다', (await st(page)).s === 'dress');
+  }),
   part('작은 폰', { w: 320, h: 568, query: '?bot=1' }, async (page) => {
     ok('첫 화면이 잘리지 않는다', !(await lay(page, ['h1', '#sub', '#go'])).length);
     await page.screenshot({ path: 'shots/9_small.png' });

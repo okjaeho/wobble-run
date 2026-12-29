@@ -4,6 +4,7 @@
 
 - 하기: https://okjaeho.github.io/wobble-run/
 - 화면 왼쪽과 오른쪽을 짧게 끊어 눌러(PC는 ← →) 기우는 반대쪽으로 몸을 세웁니다. 상체가 흐느적거려서 힘이 늦게 전해지므로 미리 눌러야 합니다.
+- 꾸미기에서 머리 모양과 색, 윗옷과 색을 고릅니다. 고른 모습은 그 기기에 남습니다.
 - 하루 동안은 모두가 같은 조건에서 달립니다. 도전장 링크로 들어오면 친구가 달린 조건 그대로 달립니다.
 
 ## 파일
@@ -12,8 +13,8 @@
 |---|---|
 | `src/sim.js` | 규칙과 난이도(`TUNE`), 띠 위의 사건(모퉁이, 조끼, 선풍기, 옆 반 선수) |
 | `src/track.js` | 한 바퀴 150m 인 띠의 모양과 모퉁이 자리 |
-| `src/runner.js` | 캐릭터의 몸. 관절점 17개를 움직이고, 팔다리와 몸통은 그 점을 지나는 휘는 관으로 그린다 |
-| `src/head.js`, `src/face.js` | 머리카락, 안경, 표정 넷, 옷 그림 |
+| `src/runner.js` | 캐릭터의 움직임. 관절점 17개로 달리고, 휘청이고, 넘어진다 |
+| `src/friend.js` | 캐릭터의 겉모습. 모델을 읽어 뼈 31개에 입히고, 머리와 옷을 갈아입히고 물들인다 |
 | `src/world.js` | 체육관, 관중, 조명 변화, 마루에 비친 모습 |
 | `src/art.js` | 벽화, 좌석, 현수막처럼 캔버스에 그리는 그림 |
 | `src/main.js` | 화면, 조작, 카메라, 기록, 도전장 |
@@ -23,8 +24,9 @@
 ## 명령
 
 - `npm run build` : 완성본 만들기. `main` 에 올리면 공개 주소에 반영된다.
+- `python -B tools/model/extract.py <모델 폴더>` 다음 `node tools/model/pack.mjs` : 원본 모델을 웹용(`public/friend.bin`, `*.webp`)으로 다시 줄이기
 - `npm run balance` : 실력이 다른 봇 셋으로 난이도 재기
 - `npm run check` : 손가락, 키보드, 화면 크기 시험(창이 뜨지 않는다)
-- `node tools/shots.mjs` : 장면 찍기, `node tools/char.mjs` : 캐릭터만 여러 각도로 찍기, `node tools/art.mjs` : 아이콘과 링크 미리보기 그림
+- `node tools/shots.mjs` : 장면 찍기, `node tools/char.mjs` : 캐릭터만 여러 각도로 찍기, `node tools/dress.mjs` : 꾸미기 화면 찍기, `node tools/art.mjs` : 아이콘과 링크 미리보기 그림
 
 글꼴 Jua: Copyright Woowahan Brothers, SIL Open Font License 1.1. 3D: three.js (MIT).

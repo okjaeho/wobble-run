@@ -3,6 +3,7 @@ import './style.css';
 import { Sim, STEP, FALL } from './sim.js';
 import { Bot } from './bot.js';
 import { Runner } from './runner.js';
+import { loadFriend, LOOK, HAIRS, TOPS, HAIR_COLORS, TOP_COLORS } from './friend.js';
 import { at, LAP } from './track.js';
 import { World } from './world.js';
 import { Sound } from './audio.js';
@@ -40,6 +41,7 @@ $('again').textContent = T.again;
 $('share').textContent = T.share;
 $('pause').textContent = T.pause;
 $('mute').setAttribute('aria-label', T.mute);
+$('loading').textContent = T.loading;
 $('mute').classList.toggle('off', !sound.on);
 if (rival) { $('rival').textContent = T.rival(fmt(rival)); $('rival').classList.add('on'); }
 
@@ -77,15 +79,18 @@ addEventListener('resize', resize);
 
 try { await Promise.race([document.fonts.load('40px Jua', '0m최'), new Promise((r) => setTimeout(r, 1500))]); } catch {}
 const world = new World(scene);
-const runner = new Runner({ name: isKo ? '조수현' : 'SUHYEON' });
+let friend;
+try { friend = await loadFriend('./'); } catch (e) { $('loading').textContent = T.loadFail; addEventListener('pointerdown', () => location.reload()); throw e; }
+const runner = new Runner(friend, { name: isKo ? '조수현' : 'SUHYEON', look: store.get('look', {}) });
 scene.add(runner.root);
 // 옆 반 선수들: 다가가면 어깨로 민다
-const rivals = [['#2f62d8', '#f4f1f6', '3'], ['#e0325a', '#ffffff', '7'], ['#e8b71c', '#3a3844', '5']].map(([vest, sleeve, no], style) => { const r = new Runner({ look: { vest, sleeve, no, style } }); r.root.visible = false; world.arena.add(r.root); return r; });
+const rivals = [['#2f62d8', 2], ['#d32f50', 0], ['#e8b71c', 1]].map(([topHex, hair]) => { const r = new Runner(friend, { far: true, look: { top: 1, topHex, hair, glasses: 0 } }); r.root.visible = false; world.arena.add(r.root); return r; });
 resize();
 
 // ── 한 판의 상태 ────────────────────────────────────────────
 let sim, bot, acc = 0, fallT = 0, camS = 0, fallS = 0, sideX = 0, shake = 0, swoop = 0, thudAt = 0;
-let cheer = 0, scoreT = 0, camLag = 0, headPrev = null;
+const TITLE_R = 3.5, RUN_R = 4.25; // 카메라가 떨어진 거리
+let dressK = 0, cheer = 0, scoreT = 0, camLag = 0, headPrev = null;
 let saveT = 0, mood = 'calm', record = false;
 let passedBest = false, passedRival = false, warnE = null, last = null;
 const camPos = new THREE.Vector3(1.5, 1.35, -3.9), camLook = new THREE.Vector3(0, 1.1, 0);
@@ -124,8 +129,8 @@ function attract() {
 
 // 첫 화면에서는 넘어지지 않고 계속 흐느적거린다
 function wave() {
-  const t = sim.t;
-  sim.th = 0.2 * Math.sin(t * 1.7) + 0.1 * Math.sin(t * 2.9 + 1); sim.ph = 0.36 * Math.sin(t * 2.3 + 0.8) + 0.2 * Math.sin(t * 3.7);
+  const t = sim.t, k = state === 'dress' ? 0.35 : 1; // 꾸밀 때는 살살 흔들려서 옷이 잘 보인다
+  sim.th = k * (0.2 * Math.sin(t * 1.7) + 0.1 * Math.sin(t * 2.9 + 1)); sim.ph = k * (0.36 * Math.sin(t * 2.3 + 0.8) + 0.2 * Math.sin(t * 3.7));
   sim.om = sim.pv = 0; sim.fallen = false;
 }
 
@@ -159,6 +164,28 @@ function finish() {
   $('rSub').textContent = rival && m <= rival ? T.toRival(short(rival - m)) : isNew ? (old ? T.overBest(short(m - old)) : T.first) : T.toBest(short(old - m));
 }
 
+// ── 꾸미기 ──────────────────────────────────────────────────
+let look = { ...LOOK, ...store.get('look', {}) }, focus = 0, spin = 0, spinTo = 0, drag = null;
+const chip = (box, names, key, colors) => names.forEach((n, i) => {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.k = key; b.dataset.i = i;
+  if (colors) { b.setAttribute('aria-label', n); b.style.background = colors[i] || ''; } else b.textContent = n;
+  b.onclick = () => { focus = key.startsWith('hair') ? 1 : 0; choose({ [key]: i }); };
+  $(box).append(b);
+});
+chip('cHair', T.hairs, 'hair'); chip('cHairColor', T.hairColors, 'hairColor', HAIR_COLORS);
+chip('cTop', T.tops, 'top'); chip('cTopColor', T.topColors, 'topColor', TOP_COLORS);
+[T.hair, T.top].forEach((t, i) => ($('closet').querySelectorAll('.row > b')[i].textContent = t));
+$('any').textContent = T.any; $('done').textContent = T.done; $('dress').lastElementChild.textContent = T.dress;
+function choose(o) {
+  look = { ...look, ...o }; store.set('look', look); runner.f.wear(look);
+  for (const b of $('closet').querySelectorAll('[data-k]')) { const on = look[b.dataset.k] === +b.dataset.i; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+  $('cHairColor').firstChild.style.background = '#2a211e'; $('cTopColor').firstChild.style.background = look.top ? '#93919a' : '#1f1f24'; // 첫 칸은 모델 본래의 색
+}
+choose({});
+$('dress').onclick = () => { sound.unlock(); if (state !== 'title') attract(); focus = 0; spin = spinTo = 0; setState('dress'); };
+$('any').onclick = () => { const r = (n) => Math.floor(Math.random() * n); focus = 0; choose({ hair: r(T.hairs.length), hairColor: r(HAIR_COLORS.length), top: r(T.tops.length), topColor: r(TOP_COLORS.length) }); spinTo += Math.PI * 2; };
+$('done').onclick = () => { sound.unlock(); setState('title'); };
+
 // ── 조작 ────────────────────────────────────────────────────
 const held = []; // 나중에 누른 쪽이 이긴다
 const input = () => (held.length ? held[held.length - 1].side : 0);
@@ -175,11 +202,13 @@ function tap() {
 }
 addEventListener('pointerdown', (e) => {
   if (e.target.closest?.('button')) { sound.unlock(); return; }
+  if (state === 'dress') { if (!e.target.closest?.('#closet')) drag = { id: e.pointerId, x: e.clientX, from: spinTo }; return; }
   e.preventDefault();
   if (tap()) return;
   if (state === 'run') press('p' + e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1);
 }, { passive: false });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { release('p' + e.pointerId); sound.ac && sound.unlock(); });
+addEventListener('pointermove', (e) => { if (drag?.id === e.pointerId) spinTo = drag.from + (drag.x - e.clientX) * 0.012; });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { drag = null; release('p' + e.pointerId); sound.ac && sound.unlock(); });
 addEventListener('touchstart', (e) => { if (!e.target.closest?.('button')) e.preventDefault(); }, { passive: false });
 addEventListener('contextmenu', (e) => e.preventDefault());
 const KEYS = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
@@ -187,6 +216,7 @@ addEventListener('keydown', (e) => {
   if (e.repeat) return;
   const side = KEYS[e.code];
   if (state === 'run') { if (side) { press(e.code, side); e.preventDefault(); } return; }
+  if (state === 'dress') { if (e.code === 'Escape') setState('title'); return; }
   if (e.target.closest?.('button') && (e.code === 'Enter' || e.code === 'Space')) return;
   if (side || e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); tap(); }
 });
@@ -216,7 +246,7 @@ function pop(text) { const p = $('pop'); p.textContent = text; p.className = '';
 const buzz = (n) => { try { navigator.vibrate?.(n); } catch {} };
 
 function happen(o) {
-  if (state === 'title') return;
+  if (state !== 'run') return;
   if (o.k === 'step') { sound.step(o.side); if (Math.abs(sim.th) > 0.3 && Math.random() < 0.6) sound.squeak(); }
   else if (o.k === 'warn') {
     if (o.e.type === 'curve' && o.e.n > 3) return; // 모퉁이는 첫 바퀴에만 알려 준다
@@ -272,14 +302,15 @@ function draw() { world.reflect(renderer, cam); renderer.render(scene, cam); }
 function tick(dt) {
   if (state === 'pause') { draw(); return; }
   let vis = dt;
-  if (state === 'run' || state === 'title') {
+  const idle = state === 'title' || state === 'dress';
+  if (state === 'run' || idle) {
     acc += dt;
     while (acc >= STEP) {
       acc -= STEP;
       sim.step(STEP, bot ? bot.step(STEP, sim) : input());
-      if (state === 'title') wave(); else if (sim.fallen) break;
+      if (idle) wave(); else if (sim.fallen) break;
     }
-    if (state === 'title' && sim.dist > 14 + LAP) sim.dist -= LAP;
+    if (idle && sim.dist > 14 + LAP) sim.dist -= LAP;
     vis = dt * sim.timeScale;
     const list = sim.out.splice(0);
     for (const o of list) happen(o);
@@ -308,42 +339,47 @@ function tick(dt) {
   const d = state === 'run' ? sim.danger : 0;
   // 표정: 달릴 때는 무표정, 기우뚱하면 놀라고, 버텨 내면 활짝 웃고, 넘어지면 운다(새 기록이면 넘어져도 웃는다)
   saveT = Math.max(0, saveT - dt);
-  if (state === 'title') mood = Math.sin(performance.now() / 1900) > 0.1 ? 'joy' : 'calm';
+  if (idle) mood = Math.sin(performance.now() / 1900) > 0.1 ? 'joy' : 'calm';
   else if (state === 'result') mood = record ? 'joy' : 'cry';
   else if (state === 'fall') mood = thudAt ? 'cry' : 'panic';
   else mood = d > 0.45 || (mood === 'panic' && d > 0.28) ? 'panic' : saveT > 0 ? 'joy' : 'calm';
-  runner.mood(mood);
+  runner.mood(mood, dt);
   cheer = Math.max(0, cheer - dt * 0.7);
   const excite = Math.max(cheer, d > 0.45 ? (d - 0.45) * 1.8 : 0, state === 'fall' ? 0.6 : 0);
-  sound.live(d, state === 'run' ? wind : 0, excite, state === 'title' ? 0.03 : 0.05 + Math.min(0.05, sim.dist / 4000));
+  sound.live(d, state === 'run' ? wind : 0, excite, idle ? 0.03 : 0.05 + Math.min(0.05, sim.dist / 4000));
   $('edge').style.opacity = Math.max(0, (d - 0.5) * 1.7).toFixed(2);
 
-  world.demo = state === 'title';
+  world.demo = idle;
   const moving = falling ? Math.max(0, (camS - (tick.s ?? camS)) / Math.max(dt, 1e-3)) : sim.speed;
   tick.s = camS;
   const slide = falling ? camS - fallS : 0;
   world.update(camS - slide, slide, vis, sim.course.events, wind, Math.min(moving, 20), excite);
   if (!falling) placeRivals(vis);
-  if ((scoreT += dt) > 0.2) { scoreT = 0; world.setScore(Math.floor(state === 'title' ? best : sim.dist), state === 'title' ? 1 : sim.lap + 1); }
+  if ((scoreT += dt) > 0.2) { scoreT = 0; world.setScore(Math.floor(idle ? best : sim.dist), idle ? 1 : sim.lap + 1); }
 
   // 카메라
   shake = Math.max(0, shake - dt * 2.4);
   if (state === 'title') {
     const a = Math.sin(performance.now() / 4200) * 0.35 + 0.35;
-    vA.set(Math.sin(a) * 4.1, 1.25, -Math.cos(a) * 4.1); vB.set(0, 1.28, 0);
+    vA.set(Math.sin(a) * TITLE_R, 1.3, -Math.cos(a) * TITLE_R); vB.set(0, 1.2, 0);
+  } else if (state === 'dress') {
+    // 앞에서 보고, 옆으로 끌면 돌아간다. 머리를 고를 때는 얼굴 가까이 간다
+    spin += (spinTo - spin) * Math.min(1, dt * 9);
+    const near = focus ? 1.75 : cam.aspect > 1 ? 4.0 : 4.7, y = focus ? 1.62 : 0.98, x = focus ? runner.p.H.x + sideX : sideX;
+    vA.set(x + Math.sin(spin + 0.18) * near, y + (focus ? 0.02 : 0.3), -Math.cos(spin + 0.18) * near); vB.set(x, y, 0);
   } else if (falling) {
     const p = runner.p.P;
     const k = Math.min(1, Math.max(0, fallT - 1.3) * 2);
-    vA.set(sideX + p.x * (0.7 + 0.3 * k), 2.7 - 1.15 * k, 4.3 - 0.5 * k); vB.set(sideX + p.x, 0.95 - (cam.aspect > 1 ? 0.08 : 0.3) * k, -0.4 * (1 - k)); // 가로 화면에서는 글 아래로 조금 내려 앉힌다
+    vA.set(sideX + p.x * (0.7 + 0.3 * k), 2.7 - 1.3 * k, 4.1 - 1.15 * k); vB.set(sideX + p.x, 0.95 - (cam.aspect > 1 ? 0.1 : 0.32) * k, -0.4 * (1 - k)); // 가로 화면에서는 글 아래로 조금 내려 앉힌다
   } else {
-    vA.set(sideX * 0.8 + sim.th * 0.3, 2.35, 4.75); vB.set(sideX * 0.85 + sim.th * 0.45, 1.0, -3.2);
+    vA.set(sideX * 0.8 + sim.th * 0.3, 2.25, RUN_R); vB.set(sideX * 0.85 + sim.th * 0.45, 1.0, -3.2);
   }
   if (swoop > 0) {
     // 앞모습에서 뒷모습으로 돌아 들어간다
     swoop = Math.max(0, swoop - dt / 0.75);
     const k = 1 - swoop, e = k * k * (3 - 2 * k);
-    const a = Math.PI * (1 - e) + 0.001, r = 4.1 + (4.75 - 4.1) * e;
-    vA.set(Math.sin(a) * r + sideX * 0.8 * e, 1.25 + 1.1 * e, Math.cos(a) * r);
+    const a = Math.PI * (1 - e) + 0.001, r = TITLE_R + (RUN_R - TITLE_R) * e;
+    vA.set(Math.sin(a) * r + sideX * 0.8 * e, 1.3 + 0.95 * e, Math.cos(a) * r);
     vB.set(sideX * 0.85 * e, 1.0, -3.2 * e * e);
     camPos.lerp(vA, 0.5); camLook.lerp(vB, 0.5);
   } else {
@@ -362,11 +398,13 @@ function tick(dt) {
   vB.copy(camLook);
   if (state === 'run') { const p = world.arena.localToWorld(vC.set(0, 0, 0).copy(ahead(sim.dist + 7))); vB.x += p.x * 0.3 * (1 - swoop); }
   cam.lookAt(vB);
-  const f = fovBase + (state === 'run' ? (sim.speed - 3.3) * 1.2 : state === 'title' ? -8 : 0);
+  const f = fovBase + (state === 'run' ? (sim.speed - 3.3) * 1.2 : state === 'title' ? -8 : state === 'dress' ? 50 - fovBase - 8 : 0);
   cam.fov += (f - cam.fov) * Math.min(1, dt * 4);
   // 가로 화면의 첫 장면은 왼쪽에 글, 오른쪽에 캐릭터를 둔다
   const side = cam.aspect > 1 ? (state === 'title' ? 1 : swoop) * 0.2 : 0;
-  if (side > 0) cam.setViewOffset(innerWidth, innerHeight, -innerWidth * side, 0, innerWidth, innerHeight); else if (cam.view?.enabled) cam.clearViewOffset();
+  const lift = (dressK += ((state === 'dress') - dressK) * Math.min(1, dt * 8));
+  if (lift > 0.01) cam.setViewOffset(innerWidth, innerHeight, cam.aspect > 1 ? innerWidth * 0.22 * lift : 0, cam.aspect > 1 ? 0 : innerHeight * 0.215 * lift, innerWidth, innerHeight);
+  else if (side > 0) cam.setViewOffset(innerWidth, innerHeight, -innerWidth * side, 0, innerWidth, innerHeight); else if (cam.view?.enabled) cam.clearViewOffset();
   cam.updateProjectionMatrix();
   draw();
 }

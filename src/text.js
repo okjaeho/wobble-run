@@ -33,6 +33,12 @@ const KO = {
   copied: '도전장 링크를 복사했습니다.',
   pause: '화면을 누르면 이어서 달립니다.',
   mute: '소리 켜고 끄기',
+  loading: '체육관 문을 여는 중입니다.',
+  loadFail: '파일을 다 받지 못했습니다.\n인터넷 연결을 확인하고 화면을 누르세요.',
+  dress: '꾸미기', hair: '머리', top: '윗옷', any: '아무거나', done: '다 골랐습니다.',
+  hairs: ['까까머리', '가르마', '꽁지머리'], tops: ['후드 집업', '체육복'],
+  hairColors: ['원래 머리색', '갈색 머리', '금발 머리', '은색 머리', '빨간 머리', '파란 머리', '분홍 머리', '초록 머리'],
+  topColors: ['원래 옷 색', '흰색 옷', '빨간 옷', '파란 옷', '노란 옷', '초록 옷', '보라색 옷', '분홍 옷'],
   noGl: '이 브라우저에서는 3D 화면을 열 수 없습니다. 크롬이나 사파리로 열어 주세요.',
 };
 const EN = {
@@ -69,6 +75,12 @@ const EN = {
   copied: 'Challenge link copied.',
   pause: 'Tap to keep running.',
   mute: 'Sound on or off',
+  loading: 'Opening the gym.',
+  loadFail: 'Some files did not load.\nCheck your connection and tap the screen.',
+  dress: 'Style', hair: 'Hair', top: 'Top', any: 'Surprise me', done: 'Done',
+  hairs: ['Buzz cut', 'Parted', 'Ponytail'], tops: ['Zip hoodie', 'Gym polo'],
+  hairColors: ['Original hair', 'Brown hair', 'Blond hair', 'Silver hair', 'Red hair', 'Blue hair', 'Pink hair', 'Green hair'],
+  topColors: ['Original top', 'White top', 'Red top', 'Blue top', 'Yellow top', 'Green top', 'Purple top', 'Pink top'],
   noGl: 'This browser cannot open 3D graphics. Please use Chrome or Safari.',
 };
 export const T = (navigator.language || 'ko').toLowerCase().startsWith('ko') ? KO : EN;
