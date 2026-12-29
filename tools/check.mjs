@@ -3,8 +3,11 @@ import { open } from './lib.mjs';
 const url = process.argv[2];
 const res = [];
 const ok = (name, v, note = '') => res.push(`${v ? '통과' : '실패'}  ${name}${note ? ' : ' + note : ''}`);
+// 손 빠르기가 필요한 시험이라 다른 시험과 함께 돌리지 말고 혼자 돌린다. 컴퓨터가 바쁘면 누르기 전에 넘어져서 실패로 나온다
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const st = (page) => page.evaluate(() => ({ s: document.body.dataset.state, d: +document.querySelector('#dist b').textContent, n: parseFloat(document.querySelector('#needle').getAttribute('transform')?.slice(7) || '0') }));
+// 누른 표시는 다음 화면이 그려질 때 바뀌므로 잠깐 기다려 본다
+const lit = (page, id) => page.waitForFunction((id) => document.querySelector(id).classList.contains('on'), { timeout: 500 }, id).then(() => true, () => false);
 const until = (page, s, t = 20000) => page.waitForFunction((s) => document.body.dataset.state === s, { timeout: t }, s);
 async function part(name, opt, fn) {
   let o;
@@ -16,17 +19,15 @@ const lay = (page, sel) => page.evaluate((sel) => sel.filter((q) => { const r = 
 await Promise.all([
   part('폰 한 판', { query: '' }, async (page) => {
     await page.touchscreen.tap(200, 700);
-    await wait(300);
-    ok('누르면 바로 시작한다', (await st(page)).s === 'run');
-    const t = await page.touchscreen.touchStart(330, 600);
+    await until(page, 'run', 2000).then(() => ok('누르면 바로 시작한다', true), () => ok('누르면 바로 시작한다', false));
+    // 출발하고 2초는 잘 안 넘어진다. 컴퓨터가 바빠 늦어지면 그새 넘어지므로 손가락 시험을 먼저 한다
+    const t = await page.touchscreen.touchStart(330, 600), t2 = await page.touchscreen.touchStart(60, 600);
+    ok('두 손가락이면 나중 것이 이긴다', await lit(page, '#padL'));
+    await t2.end();
+    ok('떼면 먼저 누르던 쪽으로 돌아간다', await lit(page, '#padR'));
     await wait(350);
     const a = await st(page);
     ok('오른쪽을 누르면 오른쪽으로 기운다', a.n > 0, a.n + '도');
-    const t2 = await page.touchscreen.touchStart(60, 600);
-    await wait(30);
-    ok('두 손가락이면 나중 것이 이긴다', await page.evaluate(() => document.querySelector('#padL').classList.contains('on')));
-    await t2.end(); await wait(60);
-    ok('떼면 먼저 누르던 쪽으로 돌아간다', await page.evaluate(() => document.querySelector('#padR').classList.contains('on')));
     await until(page, 'result'); await t.end();
     ok('넘어지면 결과가 나온다', true, (await page.$eval('#rDist', (e) => e.textContent)) + ', ' + (await page.$eval('#rSub', (e) => e.textContent)));
     const saved = await page.evaluate(() => localStorage.getItem('wobble.hard'));

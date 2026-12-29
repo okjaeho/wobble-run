@@ -24,7 +24,9 @@
 ## 명령
 
 - `npm run build` : 완성본 만들기. `main` 에 올리면 공개 주소에 반영된다.
-- `python -B tools/model/extract.py <모델 폴더>` 다음 `node tools/model/pack.mjs` : 원본 모델을 웹용(`public/friend.bin`, `*.webp`)으로 다시 줄이기
+- `node tools/model/take.mjs <모델 폴더>` : 모델 작업 쪽에서 다듬은 주인공 파일을 검사하고 `public/` 으로 가져오기. 그다음 `npx vite build`
+- `python -B tools/model/extract.py <모델 폴더>` 다음 `node tools/model/pack.mjs` : 원본 모델을 처음부터 다시 줄이기. 결과는 `model_src/friend_raw.bin` 이고 이음매 수정은 들어 있지 않다
+- `node tools/joints.mjs [나올 파일] [주소]` : 어깨와 손목 이음매를 가까이서 찍기
 - `npm run balance` : 실력이 다른 봇 셋으로 난이도 재기
 - `npm run check` : 손가락, 키보드, 화면 크기 시험(창이 뜨지 않는다)
 - `node tools/shots.mjs` : 장면 찍기, `node tools/char.mjs` : 캐릭터만 여러 각도로 찍기, `node tools/dress.mjs` : 꾸미기 화면 찍기, `node tools/art.mjs` : 아이콘과 링크 미리보기 그림
