@@ -1,4 +1,4 @@
-// extract.py 가 나눈 부품을 가볍게 줄여 public/friend.bin 과 그림 파일로 묶는다.
+// extract.py 가 나눈 부품을 가볍게 줄여 model_src/friend_raw.bin 과 그림 파일로 묶는다. 게임이 쓰는 public/friend.bin 은 이것을 더 다듬은 것이라 take.mjs 로 가져온다.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { MeshoptSimplifier as M, MeshoptEncoder as E } from 'meshoptimizer';
 import { zlibSync } from 'three/examples/jsm/libs/fflate.module.js';
@@ -34,6 +34,6 @@ for (const [n, [t0, t1]] of Object.entries(KEEP)) {
 // 얼굴 그림은 따로 잘라 쓰므로 UV 를 그 네모 안의 값으로 읽는다
 const [fx, fy, fw, fh] = info.face; head.face = [fx / 4096, 1 - (fy + fh) / 4096, fw / 4096, fh / 4096];
 const js = Buffer.from(JSON.stringify(head)), all = new Uint8Array(4 + js.length + off); new DataView(all.buffer).setUint32(0, js.length, true); all.set(js, 4); let o = 4 + js.length; for (const c of chunks) { all.set(c, o); o += c.length; }
-const z = zlibSync(all, { level: 9 }); writeFileSync('public/friend.bin', z);
-console.log('friend.bin', (z.length / 1024).toFixed(0) + 'KB');
+const z = zlibSync(all, { level: 9 }); writeFileSync('model_src/friend_raw.bin', z);
+console.log('friend_raw.bin', (z.length / 1024).toFixed(0) + 'KB. 이음매까지 다듬은 완성본은 tools/model/take.mjs 로 가져온다');
 for (const [f, q] of [['base', 78], ['ward', 78], ['face_neutral', 84], ['face_joy', 84], ['face_sad', 84], ['face_rival', 80]]) { const r = await sharp(`${D}${f}.png`).webp({ quality: q, alphaQuality: 70, effort: 6 }).toFile(`public/${f}.webp`); console.log(f, (r.size / 1024).toFixed(0) + 'KB'); }
