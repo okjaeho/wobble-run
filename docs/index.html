@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>달려라 조수현</title>
+<meta name="description" content="체육관을 돌며 넘어지지 않고 얼마나 멀리 달릴 수 있을까요? 설치 없이 바로 달리는 균형 게임입니다.">
+<meta name="theme-color" content="#7a1f33">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:title" content="달려라 조수현">
+<meta property="og:description" content="넘어지지 않고 얼마나 멀리 달릴 수 있을까요?">
+<meta property="og:image" content="https://okjaeho.github.io/wobble-run/og.png">
+<meta property="og:url" content="https://okjaeho.github.io/wobble-run/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="preload" href="./jua.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" crossorigin src="./assets/index-B9fo3IMI.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Bg1lqSEg.css">
+</head>
+<body data-state="load">
+<canvas id="view"></canvas>
+<div id="edge"></div>
+<div id="shade"></div>
+<div id="ui">
+  <div id="hud">
+    <div id="dist"><b>0</b><i>m</i></div>
+    <div id="best"></div>
+    <div id="warn"><svg viewBox="0 0 24 24"><path d="M4 9h9V4l8 8-8 8v-5H4z"/></svg><span></span></div>
+    <div id="pop"></div>
+  </div>
+  <button id="mute" type="button"><svg viewBox="0 0 24 24"><path class="s" d="M3 9v6h4l6 5V4L7 9z"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.6 8.6 0 0 1 0 12"/><path class="x" d="M16 9.5l5 5m0-5l-5 5"/></svg></button>
+  <div id="title">
+    <h1></h1>
+    <p id="sub"></p>
+    <p id="rival"></p>
+  </div>
+  <div id="go"><b></b><p></p></div>
+  <div id="pads">
+    <div class="pad" id="padL"><svg viewBox="0 0 24 24"><path d="M15.5 4L7 12l8.500 8"/></svg></div>
+    <svg id="gauge" viewBox="0 0 160 92"><path class="bg" d="M18 80A62 62 0 0 1 142 80"/><path class="ok" d=""/><path class="hot" id="hotL" d=""/><path class="hot" id="hotR" d=""/><g id="needle"><path d="M80 80L80 26"/><circle cx="80" cy="24" r="9"/></g><circle class="hub" cx="80" cy="80" r="7"/></svg>
+    <div class="pad" id="padR"><svg viewBox="0 0 24 24"><path d="M8.500 4l8.500 8-8.500 8"/></svg></div>
+  </div>
+  <div id="hint"></div>
+  <div id="result">
+    <p id="rTop"></p>
+    <div id="rDist"><b></b><i>m</i></div>
+    <p id="rSub"></p>
+  </div>
+  <div id="acts">
+    <button id="share" type="button"></button>
+    <button id="again" type="button"></button>
+  </div>
+  <div id="pause"></div>
+</div>
+</body>
+</html>
